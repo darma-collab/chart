@@ -35,10 +35,10 @@ jobs:
 
       - name: Package macOS app
         if: runner.os == 'macOS'
-        run: npx electron-builder --mac zip --universal 2>&1 | tee build.log; exit ${PIPESTATUS[0]}
+        run: npx electron-builder --mac zip --universal --publish never 2>&1 | tee build.log; exit ${PIPESTATUS[0]}
       - name: Package Windows exe
         if: runner.os == 'Windows'
-        run: npx electron-builder --win portable --x64 2>&1 | tee build.log; exit ${PIPESTATUS[0]}
+        run: npx electron-builder --win portable --x64 --publish never 2>&1 | tee build.log; exit ${PIPESTATUS[0]}
 
       # Build logs need a GitHub login to read; annotations don't.
       - name: Report error
