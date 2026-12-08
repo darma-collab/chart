@@ -35,7 +35,7 @@ jobs:
 
       - name: Package macOS app
         if: runner.os == 'macOS'
-        run: npx electron-builder --mac dmg zip --universal 2>&1 | tee build.log; exit ${PIPESTATUS[0]}
+        run: npx electron-builder --mac zip --universal 2>&1 | tee build.log; exit ${PIPESTATUS[0]}
       - name: Package Windows exe
         if: runner.os == 'Windows'
         run: npx electron-builder --win portable --x64 2>&1 | tee build.log; exit ${PIPESTATUS[0]}
@@ -43,12 +43,13 @@ jobs:
       # Build logs need a GitHub login to read; annotations don't.
       - name: Report error
         if: failure()
-        run: tail -n 15 build.log | while IFS= read -r line; do echo "::error::${line}"; done
+        run: |
+          msg=$(grep -v "duplicate dependency" build.log | tail -n 25 | cut -c1-300 | awk '{printf "%s%%0A", $0}')
+          echo "::error::${msg}"
 
       - uses: actions/upload-artifact@v4
         with:
           name: ChartGenerator-${{ runner.os }}
           path: |
             release/*.exe
-            release/*.dmg
             release/*.zip

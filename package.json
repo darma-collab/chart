@@ -10,7 +10,7 @@
     "build:web": "vite build",
     "start": "vite build && electron .",
     "dist": "vite build && electron-builder --win portable --x64",
-    "dist:mac": "vite build && electron-builder --mac dmg zip --universal"
+    "dist:mac": "vite build && electron-builder --mac zip --universal"
   },
   "build": {
     "appId": "com.chartgenerator.desktop",
@@ -39,10 +39,10 @@
     "mac": {
       "category": "public.app-category.productivity",
       "target": [
-        "dmg",
         "zip"
       ],
       "identity": "-",
+      "hardenedRuntime": false,
       "artifactName": "ChartGenerator-mac-${arch}.${ext}"
     }
   },
