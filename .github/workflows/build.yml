@@ -40,6 +40,22 @@ jobs:
         if: runner.os == 'Windows'
         run: npx electron-builder --win portable --x64 --publish never 2>&1 | tee build.log; exit ${PIPESTATUS[0]}
 
+      # Re-zip with ditto (keeps the framework symlinks macOS needs), then unzip
+      # each zip the way a Mac user would and check the signature and that it launches.
+      - name: Verify macOS app
+        if: runner.os == 'macOS'
+        run: |
+          ditto -c -k --sequesterRsrc --keepParent "release/mac-universal/Chart Generator.app" release/ChartGenerator-mac.zip
+          for z in release/ChartGenerator-mac-universal.zip release/ChartGenerator-mac.zip; do
+            d=$(mktemp -d); ditto -x -k "$z" "$d"; a="$d/Chart Generator.app"
+            sig=$(codesign --verify --deep --strict "$a" 2>&1 | tr '\n' ' '; echo "rc=${PIPESTATUS[0]}")
+            links=$(find "$a/Contents/Frameworks" -type l | wc -l | tr -d ' ')
+            "$a/Contents/MacOS/Chart Generator" > "$d/run.log" 2>&1 & pid=$!
+            sleep 20
+            if kill -0 $pid 2>/dev/null; then run=ALIVE; kill $pid; else wait $pid; run="EXITED-$? $(tail -c 300 "$d/run.log" | tr '\n' ' ')"; fi
+            echo "::notice title=$(basename "$z")::sig=[$sig] symlinks=$links run=[$run]"
+          done
+
       # Build logs need a GitHub login to read; annotations don't.
       - name: Report error
         if: failure()
