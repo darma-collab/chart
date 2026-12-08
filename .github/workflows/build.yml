@@ -8,21 +8,43 @@ on:
 jobs:
   build:
     strategy:
+      fail-fast: false
       matrix:
         os: [macos-latest, windows-latest]
     runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      - run: npm install --no-audit --no-fund
-      - name: Build macOS app
+
+      # The lock file is made on Windows; npm can then skip macOS-only native
+      # packages (npm bug #4828), so resolve fresh on the Mac.
+      - name: Install dependencies (macOS)
         if: runner.os == 'macOS'
-        run: npm run dist:mac
-      - name: Build Windows exe
+        run: rm -f package-lock.json && npm install --no-audit --no-fund
+      - name: Install dependencies (Windows)
         if: runner.os == 'Windows'
-        run: npm run dist
+        run: npm ci --no-audit --no-fund
+
+      - name: Build web app
+        run: npx vite build 2>&1 | tee build.log; exit ${PIPESTATUS[0]}
+
+      - name: Package macOS app
+        if: runner.os == 'macOS'
+        run: npx electron-builder --mac dmg zip --universal 2>&1 | tee build.log; exit ${PIPESTATUS[0]}
+      - name: Package Windows exe
+        if: runner.os == 'Windows'
+        run: npx electron-builder --win portable --x64 2>&1 | tee build.log; exit ${PIPESTATUS[0]}
+
+      # Build logs need a GitHub login to read; annotations don't.
+      - name: Report error
+        if: failure()
+        run: tail -n 15 build.log | while IFS= read -r line; do echo "::error::${line}"; done
+
       - uses: actions/upload-artifact@v4
         with:
           name: ChartGenerator-${{ runner.os }}
